@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>win-health Report</title>
+  <style>
+    :root {
+      --bg: #070c17;
+      --card: #0f172a;
+      --card-2: #111c33;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Inter, Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 12% 0%, rgba(56,189,248,.10), transparent 38%),
+                  radial-gradient(circle at 90% 8%, rgba(52,211,153,.09), transparent 35%),
+                  var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 28px 20px 60px;
+      min-height: 100vh;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, #0c2a3f, #0a2e25);
+      border: 1px solid rgba(56,189,248,.45);
+      display: grid; place-items: center;
+    }
+    h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; }
+    .subtitle { font-size: 13px; color: var(--muted); }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: #cbd5e1;
+    }
+    .btn {
+      font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 10px;
+      border: 1px solid rgba(56,189,248,.45); background: #0c2a3f; color: #7dd3fc;
+      cursor: pointer; transition: opacity .15s ease;
+    }
+    .btn:hover { opacity: .88; }
+
+    /* Hero summary */
+    .hero {
+      display: grid; grid-template-columns: 270px 1fr; gap: 18px; margin-bottom: 18px;
+    }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } }
+    .card {
+      background: linear-gradient(180deg, rgba(15,23,42,.95), rgba(11,18,32,.95));
+      border: 1px solid var(--border); border-radius: 16px; padding: 20px;
+    }
+    .card h2 {
+      font-size: 14px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted);
+      margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .gauge-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .gauge-score { font-size: 40px; font-weight: 800; }
+    .gauge-label { font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi-title { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 24px; font-weight: 800; letter-spacing: -0.4px; }
+    .kpi-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+    /* Grid sections */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+    .mb-18 { margin-bottom: 18px; }
+
+    /* Badges */
+    .badge {
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      text-transform: uppercase; letter-spacing: .5px; white-space: nowrap;
+    }
+    .b-green { background: rgba(52,211,153,.14); color: #6ee7b7; border: 1px solid rgba(52,211,153,.38); }
+    .b-cyan { background: rgba(56,189,248,.14); color: #7dd3fc; border: 1px solid rgba(56,189,248,.38); }
+    .b-amber { background: rgba(251,191,36,.14); color: #fde68a; border: 1px solid rgba(251,191,36,.38); }
+    .b-red { background: rgba(251,113,133,.14); color: #fda4af; border: 1px solid rgba(251,113,133,.38); }
+
+    /* Progress bars */
+    .bar-bg { width: 100%; height: 10px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .4s ease; }
+
+    /* Rows & Lists */
+    .kv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 16px; margin-top: 14px; font-size: 13px; }
+    .kv-label { color: var(--muted); font-size: 12px; }
+    .kv-value { font-weight: 600; color: var(--text); word-break: break-word; }
+
+    .item-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    }
+    .item-box:last-child { margin-bottom: 0; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+    .rec {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 11px 14px; background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; margin-bottom: 9px;
+      font-size: 13px;
+    }
+    .rec:last-child { margin-bottom: 0; }
+
+    .proc-row { display: grid; grid-template-columns: 150px 1fr 78px; gap: 10px; align-items: center; margin-bottom: 9px; font-size: 13px; }
+    .proc-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .proc-mem { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      font-size: 12px; padding: 5px 10px; border-radius: 8px; background: #0b1220;
+      border: 1px solid var(--border); color: #cbd5e1;
+    }
+
+    /* Search & Table */
+    .search {
+      width: 240px; max-width: 100%; background: #0b1220; border: 1px solid var(--border);
+      color: var(--text); border-radius: 9px; padding: 6px 11px; font-size: 12.5px; outline: none;
+    }
+    .search:focus { border-color: var(--cyan); }
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+    td.cmd { color: #94a3b8; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px; }
+
+    .footer {
+      text-align: center; color: #64748b; font-size: 12px; margin-top: 28px;
+      padding-top: 16px; border-top: 1px solid var(--border);
+    }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+    .note { margin-top: 10px; font-size: 12px; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>win-health Report</h1>
+          <div class="subtitle" id="metaLine">Loading diagnostics...</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pill" id="modeBadge">Read-Only</span>
+        <button class="btn" id="downloadJsonBtn" type="button">Export JSON</button>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="card gauge-wrap">
+        <h2 style="width:100%;justify-content:center;">Health Score</h2>
+        <svg width="154" height="154" viewBox="0 0 154 154">
+          <circle cx="77" cy="77" r="64" fill="none" stroke="#1e293b" stroke-width="12"/>
+          <circle id="gaugeRing" cx="77" cy="77" r="64" fill="none" stroke="#34d399" stroke-width="12"
+                  stroke-linecap="round" stroke-dasharray="402.12" stroke-dashoffset="402.12"
+                  transform="rotate(-90 77 77)"/>
+          <text id="gaugeScore" x="77" y="79" text-anchor="middle" fill="#f8fafc" font-size="38" font-weight="800">--</text>
+          <text id="gaugeGrade" x="77" y="102" text-anchor="middle" fill="#94a3b8" font-size="13" font-weight="700">GRADE -</text>
+        </svg>
+        <div class="gauge-label" id="gaugeLabel">--</div>
+      </div>
+
+      <div class="card">
+        <h2>At a Glance <span class="badge b-cyan" id="powerPlanBadge">--</span></h2>
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-title">Battery Health</div>
+            <div class="kpi-val" id="kpiBat">--</div>
+            <div class="kpi-sub" id="kpiBatSub">--</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-title">Storage Health</div>
+            <div class="kpi-val" id="kpiDisk">--</div>
+            <div class="kpi-sub" id="kpiDiskSub">--</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-title">RAM Usage</div>
+            <div class="kpi-val" id="kpiRam">--</div>
+            <div class="kpi-sub" id="kpiRamSub">--</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-title">Uptime &amp; Startup</div>
+            <div class="kpi-val" id="kpiUptime">--</div>
+            <div class="kpi-sub" id="kpiUptimeSub">--</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-18">
+      <h2>Recommendations <span class="badge b-cyan" id="recCount">0</span></h2>
+      <div id="recList"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Battery Diagnostics <span class="badge b-cyan" id="batBadge">--</span></h2>
+        <div id="batBody"></div>
+      </div>
+
+      <div class="card">
+        <h2>System &amp; Stability <span class="badge b-cyan" id="sysBadge">30-Day Events</span></h2>
+        <div id="sysBody"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>Physical Drives &amp; Volumes</h2>
+        <div id="storageBody"></div>
+      </div>
+
+      <div class="card">
+        <h2>Memory &amp; Top Processes</h2>
+        <div id="memBody"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>Startup Apps (<span id="startupTotal">0</span>)</span>
+        <input class="search" id="startupSearch" type="text" placeholder="Filter startup entries..." />
+      </h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Scope</th>
+              <th>Command</th>
+            </tr>
+          </thead>
+          <tbody id="startupTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      Generated offline by <strong>win-health</strong> &bull; Strictly read-only &bull; No data leaves your PC
+    </div>
+  </div>
+
+  <script id="winhealth-data" type="application/json">__WINHEALTH_DATA_JSON__</script>
+  <script>
+    (function () {
+      const data = JSON.parse(document.getElementById('winhealth-data').textContent);
+
+      const esc = (s) => String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      const colorForPct = (pct, invert) => {
+        const v = invert ? 100 - pct : pct;
+        if (v >= 80) return '#34d399';
+        if (v >= 60) return '#38bdf8';
+        if (v >= 40) return '#fbbf24';
+        return '#fb7185';
+      };
+
+      const badgeClass = (sev) => {
+        if (sev === 'high' || sev === 'Replace Soon') return 'b-red';
+        if (sev === 'medium' || sev === 'Fair') return 'b-amber';
+        if (sev === 'Excellent' || sev === 'Healthy') return 'b-green';
+        return 'b-cyan';
+      };
+
+      // Header metadata
+      document.getElementById('metaLine').textContent =
+        `${data.system.manufacturer} ${data.system.model} · ${data.system.osCaption} (Build ${data.system.osBuild}) · ${new Date(data.generatedAt).toLocaleString()}`;
+      document.getElementById('modeBadge').textContent = data.isDemo ? 'Demo Sample Data' : (data.isAdmin ? 'Admin SMART Scan' : 'Standard Scan');
+      document.getElementById('powerPlanBadge').textContent = data.system.powerPlan || 'Balanced';
+
+      // Gauge
+      const score = Number(data.health.score || 0);
+      const circ = 2 * Math.PI * 64;
+      const ring = document.getElementById('gaugeRing');
+      const scoreColor = colorForPct(score, false);
+      ring.style.stroke = scoreColor;
+      ring.style.strokeDashoffset = String(circ * (1 - Math.max(0, Math.min(100, score)) / 100));
+      document.getElementById('gaugeScore').textContent = String(score);
+      document.getElementById('gaugeGrade').textContent = `GRADE ${data.health.grade}`;
+      const gl = document.getElementById('gaugeLabel');
+      gl.textContent = data.health.label;
+      gl.style.color = scoreColor;
+
+      // KPIs
+      if (data.battery.hasBattery && data.battery.healthPercent != null) {
+        document.getElementById('kpiBat').textContent = `${data.battery.healthPercent}%`;
+        document.getElementById('kpiBat').style.color = colorForPct(data.battery.healthPercent, false);
+        document.getElementById('kpiBatSub').textContent = data.battery.cycleCount != null
+          ? `${data.battery.rating} · ${data.battery.cycleCount} cycles`
+          : data.battery.rating;
+      } else {
+        document.getElementById('kpiBat').textContent = 'N/A';
+        document.getElementById('kpiBatSub').textContent = 'No battery detected';
+      }
+
+      const disks = data.storage.physicalDisks || [];
+      const unhealthy = disks.filter((d) => d.healthStatus && d.healthStatus !== 'Healthy').length;
+      document.getElementById('kpiDisk').textContent = disks.length ? (unhealthy ? `${unhealthy} Alert` : 'Healthy') : 'N/A';
+      document.getElementById('kpiDisk').style.color = unhealthy ? '#fb7185' : '#34d399';
+      const firstDisk = disks[0];
+      document.getElementById('kpiDiskSub').textContent = firstDisk
+        ? `${disks.length} drive(s)` + (firstDisk.wearPercent != null ? ` · ${firstDisk.wearPercent}% wear` : '')
+        : 'No physical disks reported';
+
+      document.getElementById('kpiRam').textContent = `${data.memory.usedPercent}%`;
+      document.getElementById('kpiRam').style.color = colorForPct(data.memory.usedPercent, true);
+      document.getElementById('kpiRamSub').textContent = `${data.memory.usedGB} / ${data.memory.totalGB} GB used`;
+
+      document.getElementById('kpiUptime').textContent = `${data.system.uptimeDays}d`;
+      document.getElementById('kpiUptimeSub').textContent = `${data.diagnostics.startupCount} startup apps`;
+
+      // Recommendations
+      const recs = data.health.recommendations || [];
+      document.getElementById('recCount').textContent = `${recs.length}`;
+      const recList = document.getElementById('recList');
+      if (!recs.length) {
+        recList.innerHTML = `<div class="rec"><span class="badge b-green">OK</span><div>Everything looks great! No immediate issues detected.</div></div>`;
+      } else {
+        recList.innerHTML = recs.map((r) => `
+          <div class="rec">
+            <span class="badge ${badgeClass(r.severity)}">${esc(r.severity)}</span>
+            <div><strong>${esc(r.area)}:</strong> ${esc(r.message)}</div>
+          </div>
+        `).join('');
+      }
+
+      // Battery Card
+      const batBadge = document.getElementById('batBadge');
+      batBadge.textContent = data.battery.rating;
+      batBadge.className = `badge ${badgeClass(data.battery.rating)}`;
+      const batBody = document.getElementById('batBody');
+      if (!data.battery.hasBattery) {
+        batBody.innerHTML = `<div class="empty">${esc(data.battery.note || 'No physical battery detected on this device.')}</div>`;
+      } else {
+        const pct = Math.min(100, Math.max(0, data.battery.healthPercent || 0));
+        batBody.innerHTML = `
+          <div class="row-between" style="font-size:13px;">
+            <span>Full Charge vs. Factory Design Capacity</span>
+            <strong style="color:${colorForPct(pct, false)}">${esc(data.battery.healthPercent)}%</strong>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="width:${pct}%;background:${colorForPct(pct, false)}"></div></div>
+          <div class="kv-grid">
+            <div><div class="kv-label">Design Capacity</div><div class="kv-value">${Number(data.battery.designCapacityMWh || 0).toLocaleString()} mWh</div></div>
+            <div><div class="kv-label">Full Charge Capacity</div><div class="kv-value">${Number(data.battery.fullChargeCapacityMWh || 0).toLocaleString()} mWh</div></div>
+            <div><div class="kv-label">Wear Level</div><div class="kv-value">${data.battery.wearPercent != null ? esc(data.battery.wearPercent) + '%' : 'N/A'}</div></div>
+            <div><div class="kv-label">Cycle Count</div><div class="kv-value">${data.battery.cycleCount != null ? esc(data.battery.cycleCount) : 'Not reported'}</div></div>
+            <div><div class="kv-label">Manufacturer</div><div class="kv-value">${esc(data.battery.manufacturer || 'Unknown')}</div></div>
+            <div><div class="kv-label">Chemistry</div><div class="kv-value">${esc(data.battery.chemistry || 'Unknown')}</div></div>
+          </div>
+          ${data.battery.note ? `<div class="note">${esc(data.battery.note)}</div>` : ''}
+        `;
+      }
+
+      // System & Stability Card
+      const kp = data.diagnostics.unexpectedShutdowns30d;
+      const de = data.diagnostics.diskErrors30d;
+      document.getElementById('sysBody').innerHTML = `
+        <div class="kv-grid" style="margin-top:0;">
+          <div><div class="kv-label">Processor</div><div class="kv-value">${esc(data.system.cpuName)}</div></div>
+          <div><div class="kv-label">Cores / Threads</div><div class="kv-value">${esc(data.system.cpuCores)}C / ${esc(data.system.cpuLogical)}T</div></div>
+          <div><div class="kv-label">Current CPU Load</div><div class="kv-value">${data.system.cpuLoadPct != null ? esc(data.system.cpuLoadPct) + '%' : 'N/A'}</div></div>
+          <div><div class="kv-label">BIOS Release Date</div><div class="kv-value">${esc(data.system.biosDate || 'Unknown')}</div></div>
+          <div><div class="kv-label">Unexpected Shutdowns (30d)</div><div class="kv-value" style="color:${kp > 0 ? '#fbbf24' : '#cbd5e1'}">${kp != null ? esc(kp) : 'Run as Admin'}</div></div>
+          <div><div class="kv-label">Critical Disk Errors (30d)</div><div class="kv-value" style="color:${de > 0 ? '#fb7185' : '#cbd5e1'}">${de != null ? esc(de) : 'Run as Admin'}</div></div>
+        </div>
+        <div class="note">Active Power Plan: <strong>${esc(data.system.powerPlan)}</strong></div>
+      `;
+
+      // Storage Card
+      const diskHtml = disks.map((d) => {
+        const wearPct = d.wearPercent != null ? d.wearPercent : null;
+        return `
+          <div class="item-box">
+            <div class="row-between">
+              <div>
+                <strong>${esc(d.friendlyName)}</strong>
+                <div class="subtitle">${esc(d.mediaType || 'Drive')} · ${esc(d.busType || '')} · ${esc(d.sizeGB)} GB</div>
+              </div>
+              <span class="badge ${d.healthStatus === 'Healthy' ? 'b-green' : 'b-red'}">${esc(d.healthStatus || 'Unknown')}</span>
+            </div>
+            ${wearPct != null ? `
+              <div class="row-between" style="font-size:12px;margin-top:10px;">
+                <span style="color:var(--muted)">SSD Wear</span>
+                <span><strong>${wearPct}%</strong>${d.temperatureC != null ? ` · ${esc(d.temperatureC)} °C` : ''}${d.powerOnHours != null ? ` · ${Number(d.powerOnHours).toLocaleString()} hrs` : ''}</span>
+              </div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, wearPct)}%;background:${colorForPct(wearPct, true)}"></div></div>
+            ` : `<div class="note">SMART wear/temperature requires Admin or controller support.</div>`}
+          </div>`;
+      }).join('');
+
+      const volHtml = (data.storage.volumes || []).map((v) => {
+        const usedPct = Math.round(100 - v.freePercent);
+        const col = v.freePercent < 10 ? '#fb7185' : (v.freePercent < 15 ? '#fbbf24' : '#38bdf8');
+        return `
+          <div class="item-box">
+            <div class="row-between" style="font-size:13px;">
+              <strong>${esc(v.drive)} ${v.label ? `(${esc(v.label)})` : ''}</strong>
+              <span>${esc(v.freeGB)} GB free (${esc(v.freePercent)}%)</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" style="width:${usedPct}%;background:${col}"></div></div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('storageBody').innerHTML = (diskHtml + volHtml) || '<div class="empty">No drives reported.</div>';
+
+      // Memory Card
+      const procs = data.memory.topProcesses || [];
+      const maxMem = Math.max(1, ...procs.map((p) => p.memoryMB || 0));
+      const modules = (data.memory.modules || []).map((m) =>
+        `<span class="chip">${esc(m.slot)}: ${esc(m.capacityGB)} GB @ ${esc(m.speedMHz)} MHz</span>`
+      ).join('');
+      const procHtml = procs.map((p) => `
+        <div class="proc-row">
+          <div class="proc-name" title="${esc(p.name)}">${esc(p.name)}${p.processCount > 1 ? ` <span style="color:#64748b">(${p.processCount})</span>` : ''}</div>
+          <div class="bar-bg" style="margin-top:0;"><div class="bar-fill" style="width:${Math.max(4, (p.memoryMB / maxMem) * 100)}%;background:#38bdf8"></div></div>
+          <div class="proc-mem">${Number(p.memoryMB).toFixed(0)} MB</div>
+        </div>
+      `).join('');
+
+      document.getElementById('memBody').innerHTML = `
+        <div class="row-between" style="font-size:13px;">
+          <span>Used: <strong>${esc(data.memory.usedGB)} GB</strong> / ${esc(data.memory.totalGB)} GB</span>
+          <strong style="color:${colorForPct(data.memory.usedPercent, true)}">${esc(data.memory.usedPercent)}%</strong>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, data.memory.usedPercent)}%;background:${colorForPct(data.memory.usedPercent, true)}"></div></div>
+        ${modules ? `<div class="chip-row">${modules}</div>` : ''}
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;font-weight:700;margin:16px 0 10px;">Top Memory Consumers</div>
+        ${procHtml || '<div class="empty">No process data.</div>'}
+      `;
+
+      // Startup table
+      const startupApps = data.diagnostics.startupApps || [];
+      document.getElementById('startupTotal').textContent = String(startupApps.length);
+      const tbody = document.getElementById('startupTbody');
+      const renderStartup = (q) => {
+        const needle = (q || '').toLowerCase();
+        const rows = startupApps.filter((a) =>
+          `${a.name} ${a.scope} ${a.command}`.toLowerCase().includes(needle)
+        );
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="3" class="empty">No matching startup entries.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((a) => `
+          <tr>
+            <td><strong>${esc(a.name)}</strong></td>
+            <td><span class="badge b-cyan">${esc(a.scope)}</span></td>
+            <td class="cmd">${esc(a.command)}</td>
+          </tr>
+        `).join('');
+      };
+      renderStartup('');
+      document.getElementById('startupSearch').addEventListener('input', (e) => renderStartup(e.target.value));
+
+      // Export JSON
+      document.getElementById('downloadJsonBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'win-health-report.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    })();
+  </script>
+</body>
+</html>

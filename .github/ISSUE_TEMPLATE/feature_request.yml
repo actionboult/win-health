@@ -1,0 +1,12 @@
+name: Feature request
+description: Suggest a new read-only diagnostic check or HTML dashboard improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What diagnostic or UI improvement would you like?
+      description: Remember win-health stays 100% read-only and offline.
+    validations:
+      required: true
