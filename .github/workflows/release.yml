@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-release:
+    name: Package & publish ZIP release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run validator before releasing
+        run: python3 tests/validate_repo.py
+
+      - name: Build clean release ZIP
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          git archive --format=zip --prefix="win-health-${TAG}/" -o "win-health-${TAG}.zip" HEAD
+          ls -lh "win-health-${TAG}.zip"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cat > /tmp/release-notes.md <<EOF
+          ### Ready-to-Run Package
+          Download **\`win-health-${TAG}.zip\`**, extract it, and double-click **\`win-health.bat\`** *(right-click → Run as administrator to unlock SSD SMART wear %, temperature, and 30-day stability events)*.
+
+          - **100% read-only:** never modifies registry keys, services, tasks, or user files.
+          - **Offline HTML dashboard:** opens automatically with battery wear, SSD/disk space, RAM hogs, startup audit & 0–100 score.
+          EOF
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "win-health-${TAG}.zip" --clobber
+          else
+            gh release create "${TAG}" "win-health-${TAG}.zip" --title "win-health ${TAG}" --latest --notes-file /tmp/release-notes.md
+          fi
