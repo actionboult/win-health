@@ -5,6 +5,7 @@
 <br />
 
 <p>
+  <a href="https://github.com/actionboult/win-health/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/actionboult/win-health/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI" alt="CI Status" /></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 and 11" />
   <img src="https://img.shields.io/badge/PowerShell-5.1%2B-38BDF8?style=for-the-badge&logo=powershell&logoColor=0B1220" alt="PowerShell 5.1+" />
   <img src="https://img.shields.io/badge/Mode-100%25%20Read--Only-34D399?style=for-the-badge" alt="100% Read-Only" />
